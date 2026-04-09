@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <title>Controle de Carros</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .box { border-bottom: 1px dashed #bbb; padding: 10px 0; margin-bottom: 10px; }
+    label { display:inline-block; width:90px; }
+    input[type=text], input[type=number] { padding:6px; width:200px; }
+    button { padding:8px 12px; margin-top:6px; }
+    table { border-collapse: collapse; width:100%; margin-top:10px; }
+    th, td { border:1px solid #ddd; padding:8px; text-align:left; }
+  </style>
+</head>
+<body>
+  <h1>Controle de Carros</h1>
+
+  <div class="box">
+    <h3>Inserir Carro</h3>
+    <form id="form-insert" action="/carro" method="post">
+      <label>Marca:</label><input type="text" name="marca" required><br>
+      <label>Modelo:</label><input type="text" name="modelo" required><br>
+      <label>Ano:</label><input type="number" name="ano"><br>
+      <label>Cor:</label><input type="text" name="cor"><br>
+      <label>Preço:</label><input type="text" name="preco" placeholder="12345.67"><br>
+      <label>Placa:</label><input type="text" name="placa"><br>
+      <button type="submit">Cadastrar</button>
+    </form>
+    <div id="insert-result"></div>
+  </div>
+
+  <div class="box">
+    <h3>Detalhar Carro (por ID)</h3>
+    <form id="form-get" action="/carro" method="get">
+      <label>ID:</label><input type="number" name="id" required>
+      <button type="submit">Consultar</button>
+    </form>
+    <pre id="get-result"></pre>
+  </div>
+
+  <div class="box">
+    <h3>Remover Carro</h3>
+    <form id="form-delete" action="/carro/delete" method="post">
+      <label>ID:</label><input type="number" name="id" required>
+      <button type="submit">Remover</button>
+    </form>
+    <div id="delete-result"></div>
+  </div>
+
+  <div class="box">
+    <h3>Atualizar Carro</h3>
+    <form id="form-update" action="/carro/update" method="post">
+      <label>ID:</label><input type="number" name="id" required><br>
+      <label>Marca:</label><input type="text" name="marca"><br>
+      <label>Modelo:</label><input type="text" name="modelo"><br>
+      <label>Ano:</label><input type="number" name="ano"><br>
+      <label>Cor:</label><input type="text" name="cor"><br>
+      <label>Preço:</label><input type="text" name="preco"><br>
+      <label>Placa:</label><input type="text" name="placa"><br>
+      <button type="submit">Atualizar</button>
+    </form>
+    <div id="update-result"></div>
+  </div>
+
+  <div class="box">
+    <h3>Listar todos</h3>
+    <button id="btn-list">Listar Carros</button>
+    <div id="lista"></div>
+  </div>
+
+<script>
+  function submitForm(formId, resultId) {
+    const form = document.getElementById(formId);
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const action = form.getAttribute('action');
+      const method = (form.getAttribute('method') || 'get').toUpperCase();
+      const formData = new FormData(form);
+      const params = new URLSearchParams();
+      for (const pair of formData.entries()) params.append(pair[0], pair[1]);
+
+      fetch(action, {
+        method: method,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      }).then(resp => resp.text())
+        .then(text => { document.getElementById(resultId).innerText = text; })
+        .catch(err => { document.getElementById(resultId).innerText = 'Erro: ' + err; });
+    });
+  }
+
+  submitForm('form-insert', 'insert-result');
+  submitForm('form-get', 'get-result');
+  submitForm('form-delete', 'delete-result');
+  submitForm('form-update', 'update-result');
+
+  document.getElementById('btn-list').addEventListener('click', function(){
+    fetch('/carro/todos')
+      .then(r => r.json())
+      .then(data => {
+        if (!Array.isArray(data)) { document.getElementById('lista').innerText = JSON.stringify(data, null, 2); return;}
+        let html = '<table><thead><tr><th>ID</th><th>Marca</th><th>Modelo</th><th>Ano</th><th>Cor</th><th>Preço</th><th>Placa</th></tr></thead><tbody>';
+        data.forEach(c => {
+          html += `<tr><td>${c.id||''}</td><td>${c.marca||''}</td><td>${c.modelo||''}</td><td>${c.ano||''}</td><td>${c.cor||''}</td><td>${c.preco||''}</td><td>${c.placa||''}</td></tr>`;
+        });
+        html += '</tbody></table>';
+        document.getElementById('lista').innerHTML = html;
+      })
+      .catch(err => { document.getElementById('lista').innerText = 'Erro: ' + err; });
+  });
+</script>
+
+</body>
+</html>
